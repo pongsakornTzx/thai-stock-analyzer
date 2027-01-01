@@ -343,7 +343,8 @@ def ai_summary(ticker: str, name: str, data: dict, sig: dict, sector: str = "") 
         price_notes.append("MACD Histogram บวก — Upward Momentum")
     else:
         price_notes.append("MACD Histogram ลบ — Downward Momentum")
-    bb_pct = round((price - bb_lower) / (bb_upper - bb_lower) * 100) if bb_upper != bb_lower else 50
+    _bb = (price - bb_lower) / (bb_upper - bb_lower) * 100 if bb_upper != bb_lower else 50
+    bb_pct = round(_bb) if np.isfinite(_bb) else 50
     if bb_pct <= 20:
         price_notes.append(f"BB Position {bb_pct}% — ใกล้ Lower Band (Support)")
     elif bb_pct >= 80:
@@ -452,6 +453,8 @@ def fetch_yahoo(ticker: str) -> dict | None:
     try:
         tk   = yf.Ticker(symbol)
         hist = tk.history(period="3mo", interval="1d")
+        # Yahoo อาจส่งแถวของวันถัดไปที่ยังไม่มีราคา (Close = NaN) มาช่วงกลางคืน → ตัดทิ้ง
+        hist = hist.dropna(subset=["Close"])
         if hist.empty or len(hist) < 30:
             return None
         closes  = hist["Close"].tolist()
